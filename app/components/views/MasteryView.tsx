@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { scaleIn, staggerFast, btnHover, btnTap } from '@/lib/motion';
 import { callAI } from '@/lib/ai';
 import {
   useLearningStore,
@@ -77,7 +79,12 @@ function TimelineDay({
   const isFirst = day.day === 1;
 
   return (
-    <div className={`flex gap-4 reveal-d${Math.min(index, 4)}`}>
+    <motion.div
+      initial={{ opacity: 0, x: -20 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ delay: index * 0.1, type: 'spring', stiffness: 280, damping: 28 }}
+      className="flex gap-4"
+    >
       {/* Marker column */}
       <div className="flex flex-col items-center flex-shrink-0">
         <div
@@ -124,7 +131,7 @@ function TimelineDay({
           </p>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -356,15 +363,17 @@ function MasteryDashboard({
           <span className="w-1.5 h-1.5 rounded-full bg-success" />
           Step 4 of 4 — Mastery Dashboard
         </div>
-        <button
+        <motion.button
           onClick={onBack}
+          whileHover={btnHover}
+          whileTap={btnTap}
           className="text-xs text-stone-400 hover:text-stone-600 flex items-center gap-1.5 transition-colors"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
           Back
-        </button>
+        </motion.button>
       </div>
 
       {/* ── HERO: mastery ring ─────────────────────────────────────────────── */}
@@ -456,7 +465,12 @@ function MasteryDashboard({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <motion.div
+          variants={staggerFast}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
+        >
           {concepts.map((concept) => {
             const isStruggled = struggledSet.has(concept.id);
             const isExpanded = expandedId === concept.id;
@@ -464,10 +478,12 @@ function MasteryDashboard({
             const isFetching = fetchingId === concept.id;
 
             return (
-              <div key={concept.id} className="flex flex-col">
-                <button
+              <motion.div key={concept.id} variants={scaleIn} className="flex flex-col">
+                <motion.button
                   onClick={() => handleConceptClick(concept)}
                   disabled={!isStruggled}
+                  whileHover={isStruggled ? btnHover : {}}
+                  whileTap={isStruggled ? btnTap : {}}
                   className={[
                     'flex items-center gap-3 px-4 py-3 border text-left transition-all duration-200',
                     isExpanded ? 'rounded-t-xl border-b-0' : 'rounded-xl',
@@ -514,34 +530,44 @@ function MasteryDashboard({
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                   )}
-                </button>
+                </motion.button>
 
                 {/* Expanded explanation */}
-                {isExpanded && isStruggled && (
-                  <div className="slide-down border border-amber-200 border-t-0 rounded-b-xl bg-amber-50 px-4 py-3.5">
-                    {isFetching ? (
-                      <div className="space-y-1.5">
-                        <div className="shimmer h-3 w-full rounded" />
-                        <div className="shimmer h-3 w-[85%] rounded" />
-                        <div className="shimmer h-3 w-full rounded" />
+                <AnimatePresence>
+                  {isExpanded && isStruggled && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                      className="overflow-hidden border border-amber-200 border-t-0 rounded-b-xl bg-amber-50"
+                    >
+                      <div className="px-4 py-3.5">
+                        {isFetching ? (
+                          <div className="space-y-1.5">
+                            <div className="shimmer h-3 w-full rounded" />
+                            <div className="shimmer h-3 w-[85%] rounded" />
+                            <div className="shimmer h-3 w-full rounded" />
+                          </div>
+                        ) : (
+                          <div className="flex items-start gap-3">
+                            <p
+                              className="text-[12.5px] text-amber-900 leading-[1.75] flex-1"
+                              style={{ fontFamily: 'var(--font-jakarta), sans-serif' }}
+                            >
+                              {explanation || concept.shortDescription}
+                            </p>
+                            {explanation && <SpeakerButton text={explanation} />}
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <div className="flex items-start gap-3">
-                        <p
-                          className="text-[12.5px] text-amber-900 leading-[1.75] flex-1"
-                          style={{ fontFamily: 'var(--font-jakarta), sans-serif' }}
-                        >
-                          {explanation || concept.shortDescription}
-                        </p>
-                        {explanation && <SpeakerButton text={explanation} />}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       </div>
 
       {/* ── STUDY RECOMMENDATION ───────────────────────────────────────────── */}
@@ -603,43 +629,54 @@ function MasteryDashboard({
 
       {/* ── ACTIONS ────────────────────────────────────────────────────────── */}
       <div className="reveal-d4 flex flex-col sm:flex-row gap-3 pb-6">
-        {/* Share */}
-        <button
-          onClick={handleShare}
-          className={[
-            'flex-1 flex items-center justify-center gap-2.5 font-semibold py-3.5 rounded-xl transition-all duration-200 text-sm border',
-            copied
-              ? 'bg-success/10 border-success text-success'
-              : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50 hover:border-stone-300',
-          ].join(' ')}
-        >
-          {copied ? (
-            <>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              Copied to clipboard!
-            </>
-          ) : (
-            <>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              Share my results
-            </>
-          )}
-        </button>
+        {/* Share with tooltip */}
+        <div className="flex-1 relative">
+          <AnimatePresence>
+            {copied && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.92 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+                className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap bg-success text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5"
+              >
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                Copied!
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <motion.button
+            onClick={handleShare}
+            whileHover={btnHover}
+            whileTap={btnTap}
+            className={[
+              'w-full flex items-center justify-center gap-2.5 font-semibold py-3.5 rounded-xl transition-all duration-200 text-sm border',
+              copied
+                ? 'bg-success/10 border-success text-success'
+                : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50 hover:border-stone-300',
+            ].join(' ')}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            Share my results
+          </motion.button>
+        </div>
 
         {/* Start over */}
-        <button
+        <motion.button
           onClick={onReset}
-          className="flex-1 flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-dark text-white font-semibold py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99] text-sm group"
+          whileHover={btnHover}
+          whileTap={btnTap}
+          className="flex-1 flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-dark text-white font-semibold py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md text-sm group"
         >
           <svg className="w-4 h-4 transition-transform group-hover:-rotate-45 duration-300" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
           </svg>
           Start a new topic
-        </button>
+        </motion.button>
       </div>
 
     </div>

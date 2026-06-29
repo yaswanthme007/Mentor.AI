@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { btnHover, btnTap } from '@/lib/motion';
 import { callAI } from '@/lib/ai';
 import { useLearningStore, type Concept } from '@/store/useLearningStore';
 import SpeakerButton from '../SpeakerButton';
@@ -216,6 +218,7 @@ export default function FeynmanTest({
   const [displayScore, setDisplayScore] = useState(0);
   const [relearning, setRelearning] = useState(false);
   const [relearningText, setRelearningText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   // Cycle grading messages
   useEffect(() => {
@@ -253,6 +256,7 @@ export default function FeynmanTest({
   // ── Submit handler ──────────────────────────────────────────────────────────
   const handleSubmit = useCallback(async () => {
     if (!userText.trim()) return;
+    setSubmitting(true);
     setPhase('grading');
     setMsgIdx(0);
 
@@ -382,7 +386,13 @@ export default function FeynmanTest({
         {/* ── Strengths + Gaps ── */}
         <div className="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Strengths */}
-          <div className="reveal-d1 bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+          <motion.div
+            initial={{ rotateX: 90, opacity: 0 }}
+            animate={{ rotateX: 0, opacity: 1 }}
+            transition={{ delay: 0.15, type: 'spring', stiffness: 240, damping: 24 }}
+            style={{ transformPerspective: 900 }}
+            className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5"
+          >
             <div className="flex items-center gap-2 mb-4">
               <span className="text-base">✅</span>
               <h3
@@ -411,10 +421,16 @@ export default function FeynmanTest({
             ) : (
               <p className="text-[13px] text-stone-400 italic">Keep going — every attempt builds understanding.</p>
             )}
-          </div>
+          </motion.div>
 
           {/* Gaps */}
-          <div className="reveal-d1 bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+          <motion.div
+            initial={{ rotateX: 90, opacity: 0 }}
+            animate={{ rotateX: 0, opacity: 1 }}
+            transition={{ delay: 0.28, type: 'spring', stiffness: 240, damping: 24 }}
+            style={{ transformPerspective: 900 }}
+            className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5"
+          >
             <div className="flex items-center gap-2 mb-4">
               <span className="text-base">🔍</span>
               <h3
@@ -443,7 +459,7 @@ export default function FeynmanTest({
             ) : (
               <p className="text-[13px] text-success font-medium">No gaps found — excellent work!</p>
             )}
-          </div>
+          </motion.div>
         </div>
 
         {/* ── Tip card ── */}
@@ -468,8 +484,10 @@ export default function FeynmanTest({
         {result.gaps.length > 0 && (
           <div className="reveal-d3 w-full max-w-2xl">
             {!relearningText && !relearning && (
-              <button
+              <motion.button
                 onClick={handleRelearn}
+                whileHover={btnHover}
+                whileTap={btnTap}
                 className="w-full flex items-center justify-center gap-2.5 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold py-3.5 rounded-xl transition-all duration-200 text-sm group"
               >
                 <span>🔄</span>
@@ -480,7 +498,7 @@ export default function FeynmanTest({
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
-              </button>
+              </motion.button>
             )}
 
             {relearning && (
@@ -528,7 +546,7 @@ export default function FeynmanTest({
 
         {/* ── Action buttons ── */}
         <div className="reveal-d4 w-full max-w-2xl flex flex-col sm:flex-row gap-3">
-          <button
+          <motion.button
             onClick={() => {
               setPhase('input');
               setUserText('');
@@ -536,18 +554,23 @@ export default function FeynmanTest({
               setAnimated(false);
               setDisplayScore(0);
               setRelearningText('');
+              setSubmitting(false);
             }}
+            whileHover={btnHover}
+            whileTap={btnTap}
             className="flex-1 flex items-center justify-center gap-2 border border-stone-200 bg-white hover:bg-stone-50 text-stone-600 font-semibold py-3.5 rounded-xl transition-all duration-200 text-sm"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             Try again
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             onClick={onComplete}
-            className="flex-1 flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-dark text-white font-semibold py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99] text-sm group"
+            whileHover={btnHover}
+            whileTap={btnTap}
+            className="flex-1 flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-dark text-white font-semibold py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md text-sm group"
           >
             See my mastery dashboard
             <svg
@@ -556,7 +579,7 @@ export default function FeynmanTest({
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
-          </button>
+          </motion.button>
         </div>
       </div>
     );
@@ -589,8 +612,7 @@ export default function FeynmanTest({
       </div>
 
       {/* ── Concept highlight card (visually striking) ── */}
-      <div className="w-full max-w-2xl relative overflow-hidden rounded-2xl"
-           style={{ background: 'linear-gradient(135deg, #0D9488 0%, #0F766E 50%, #065F46 100%)' }}>
+      <div className="w-full max-w-2xl relative overflow-hidden rounded-2xl feynman-hero">
         {/* Decorative orb */}
         <div
           aria-hidden
@@ -667,12 +689,20 @@ export default function FeynmanTest({
 
       {/* ── Submit ── */}
       <div className="w-full max-w-2xl">
-        <button
+        <motion.button
           onClick={handleSubmit}
           disabled={!userText.trim()}
-          className="w-full group flex items-center justify-center gap-2.5 bg-stone-900 hover:bg-stone-800 disabled:bg-stone-100 disabled:text-stone-300 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99] text-[15px]"
+          whileHover={userText.trim() ? btnHover : {}}
+          whileTap={userText.trim() ? btnTap : {}}
+          className="w-full group flex items-center justify-center gap-2.5 bg-stone-900 hover:bg-stone-800 disabled:bg-stone-100 disabled:text-stone-300 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md text-[15px]"
         >
-          <span className="text-base">🧠</span>
+          <motion.span
+            className="inline-block text-base"
+            animate={submitting ? { rotate: 360 } : { rotate: 0 }}
+            transition={submitting ? { duration: 0.6, repeat: Infinity, ease: 'linear' } : {}}
+          >
+            🧠
+          </motion.span>
           Submit for AI grading
           <svg
             className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
@@ -680,7 +710,7 @@ export default function FeynmanTest({
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
-        </button>
+        </motion.button>
         <p className="text-center text-[11px] text-stone-300 mt-3">
           Graded 1–10 on accuracy, clarity, and completeness
         </p>

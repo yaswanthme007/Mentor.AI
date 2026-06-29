@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { fadeUpSm, btnHover, btnTap } from '@/lib/motion';
 import { callAI } from '@/lib/ai';
 import { useLearningStore, type Concept } from '@/store/useLearningStore';
 import SpeakerButton from '../SpeakerButton';
@@ -174,6 +176,7 @@ export default function PracticeView({
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [answerState, setAnswerState] = useState<AnswerState>('idle');
   const [shake, setShake] = useState(false);
+  const [wrongFlash, setWrongFlash] = useState(false);
 
   // Re-teaching
   const [reteachLoading, setReteachLoading] = useState(false);
@@ -262,7 +265,9 @@ export default function PracticeView({
         advanceTimer.current = setTimeout(advance, 2000);
       } else {
         setShake(true);
+        setWrongFlash(true);
         setTimeout(() => setShake(false), 400);
+        setTimeout(() => setWrongFlash(false), 350);
         setStruggled((prev) => [...prev, q.conceptId]);
         setReteachLoading(true);
         try {
@@ -323,18 +328,20 @@ export default function PracticeView({
           <p className="text-stone-400 text-xs">Check your connection or try again.</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
+          <motion.button
             onClick={() => setRetryCount((n) => n + 1)}
+            whileHover={btnHover}
+            whileTap={btnTap}
             className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             Try again
-          </button>
-          <button onClick={onBack} className="text-sm text-stone-400 hover:text-stone-600 transition-colors">
+          </motion.button>
+          <motion.button onClick={onBack} whileHover={btnHover} whileTap={btnTap} className="text-sm text-stone-400 hover:text-stone-600 transition-colors">
             ← Back to map
-          </button>
+          </motion.button>
         </div>
       </div>
     );
@@ -423,13 +430,15 @@ export default function PracticeView({
 
         {/* CTA */}
         <div className="flex flex-col items-center gap-2">
-          <button
+          <motion.button
             onClick={() => {
               const target = pickFeynmanConcept(concepts, struggled);
               setFeynmanConcept(target);
               setPhase('feynman');
             }}
-            className="inline-flex items-center gap-2.5 bg-stone-900 hover:bg-stone-800 text-white font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99] text-[15px] group"
+            whileHover={btnHover}
+            whileTap={btnTap}
+            className="inline-flex items-center gap-2.5 bg-stone-900 hover:bg-stone-800 text-white font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md text-[15px] group"
           >
             <span>🧠</span>
             Take the Feynman Test
@@ -439,7 +448,7 @@ export default function PracticeView({
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
-          </button>
+          </motion.button>
           <p className="text-[11px] text-stone-300">
             Explain it in your own words — that's how you really learn it.
           </p>
@@ -474,22 +483,35 @@ export default function PracticeView({
           <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse" />
           Step 3 of 4 — Practice
         </div>
-        <button
+        <motion.button
           onClick={onBack}
+          whileHover={btnHover}
+          whileTap={btnTap}
           className="text-xs text-stone-400 hover:text-stone-600 flex items-center gap-1.5 transition-colors"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
           Map
-        </button>
+        </motion.button>
       </div>
 
       {/* Question card */}
       <div className={[
-        'w-full max-w-2xl bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden transition-all duration-200',
+        'w-full max-w-2xl bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden transition-all duration-200 relative',
         shake ? 'wrong-shake' : '',
       ].join(' ')}>
+        <AnimatePresence>
+          {wrongFlash && (
+            <motion.div
+              initial={{ opacity: 0.3 }}
+              animate={{ opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="absolute inset-0 z-10 bg-alert/20 pointer-events-none rounded-2xl"
+            />
+          )}
+        </AnimatePresence>
 
         {/* Progress bar — flush to top */}
         <ProgressBar current={qIdx} total={questions.length} />
@@ -514,12 +536,21 @@ export default function PracticeView({
           </h2>
 
           {/* Options */}
-          <div className="space-y-2.5">
+          <motion.div
+            key={qIdx}
+            initial="hidden"
+            animate="visible"
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.07 } } }}
+            className="space-y-2.5"
+          >
             {q.options.map((opt, i) => (
-              <button
+              <motion.button
                 key={i}
+                variants={fadeUpSm}
                 onClick={() => handleAnswer(i)}
                 disabled={answerState !== 'idle'}
+                whileHover={answerState === 'idle' ? btnHover : {}}
+                whileTap={answerState === 'idle' ? btnTap : {}}
                 className={optionClass(i, q.correctIndex, answerState, selectedIdx)}
               >
                 {/* Letter badge */}
@@ -541,9 +572,9 @@ export default function PracticeView({
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 )}
-              </button>
+              </motion.button>
             ))}
-          </div>
+          </motion.div>
 
           {/* Feedback row */}
           {showFeedback && (
@@ -584,29 +615,41 @@ export default function PracticeView({
       </div>
 
       {/* Re-teaching card (wrong answers) */}
-      {isWrong && (
-        <div className="w-full max-w-2xl">
-          <ReteachCard text={reteachText} loading={reteachLoading} />
+      <AnimatePresence>
+        {isWrong && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 280, damping: 30 }}
+            className="w-full max-w-2xl overflow-hidden"
+          >
+            <div className="mt-2">
+              <ReteachCard text={reteachText} loading={reteachLoading} />
 
-          {/* "Got it" button — show once reteach content is ready */}
-          {!reteachLoading && (
-            <div className="slide-down mt-4 flex justify-end">
-              <button
-                onClick={advance}
-                className="inline-flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 text-sm group"
-              >
-                Got it, next question
-                <svg
-                  className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
-                  fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
+              {/* "Got it" button — show once reteach content is ready */}
+              {!reteachLoading && (
+                <div className="slide-down mt-4 flex justify-end">
+                  <motion.button
+                    onClick={advance}
+                    whileHover={btnHover}
+                    whileTap={btnTap}
+                    className="inline-flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 text-sm group"
+                  >
+                    Got it, next question
+                    <svg
+                      className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+                      fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </motion.button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Score tracker (bottom-right) */}
       <div className="w-full max-w-2xl flex items-center justify-between text-xs text-stone-300 px-1">

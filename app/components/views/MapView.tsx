@@ -14,10 +14,12 @@ import ReactFlow, {
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import dagre from '@dagrejs/dagre';
+import { AnimatePresence, motion } from 'framer-motion';
 import { callAI } from '@/lib/ai';
 import { useLearningStore, type Concept } from '@/store/useLearningStore';
 import ConceptNode from '../ConceptNode';
 import SpeakerButton from '../SpeakerButton';
+import { btnHover, btnTap } from '@/lib/motion';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const NODE_W = 220;
@@ -168,10 +170,10 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
         setConceptList(concepts);
         setConcepts(concepts);
 
-        const rfNodes: Node[] = concepts.map((c) => ({
+        const rfNodes: Node[] = concepts.map((c, i) => ({
           id: c.id,
           type: 'concept',
-          data: { title: c.title, shortDescription: c.shortDescription },
+          data: { title: c.title, shortDescription: c.shortDescription, animDelay: i * 0.055 },
           position: { x: 0, y: 0 },
         }));
 
@@ -357,18 +359,26 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
         </ReactFlow>
 
         {/* ── Side panel ── */}
+        <AnimatePresence>
         {selected && (
           <>
             {/* Mobile backdrop */}
-            <div
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               className="absolute inset-0 bg-black/20 sm:hidden z-10"
               onClick={closePanel}
             />
 
             {/* Panel */}
-            <div
+            <motion.div
+              initial={{ x: '100%', opacity: 0.6 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: '100%', opacity: 0.6 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
               className="absolute top-0 right-0 h-full w-full sm:w-[360px] bg-white border-l border-stone-200 shadow-2xl flex flex-col z-20"
-              style={{ animation: 'slideInRight 0.25s cubic-bezier(0.22, 0.61, 0.36, 1) both' }}
             >
               {/* Panel header */}
               <div className="px-5 pt-5 pb-4 border-b border-stone-100 flex-shrink-0">
@@ -438,12 +448,16 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
                 {explainLoading ? (
                   <ExplanationSkeleton />
                 ) : (
-                  <p
+                  <motion.p
+                    key={explanation}
+                    initial={{ opacity: 0, filter: 'blur(4px)' }}
+                    animate={{ opacity: 1, filter: 'blur(0px)' }}
+                    transition={{ duration: 0.45, ease: 'easeOut' }}
                     className="text-[13.5px] text-stone-700 leading-[1.85]"
                     style={{ fontFamily: 'var(--font-jakarta), sans-serif' }}
                   >
                     {explanation}
-                  </p>
+                  </motion.p>
                 )}
               </div>
 
@@ -455,9 +469,10 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
                   </p>
                 </div>
               )}
-            </div>
+            </motion.div>
           </>
         )}
+        </AnimatePresence>
       </div>
 
       {/* ── Bottom nav ── */}
@@ -466,21 +481,17 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
           {conceptList.length} concepts mapped
           {selected ? ` · ${selected.title} selected` : ' · click a node to explore'}
         </p>
-        <button
+        <motion.button
           onClick={onNext}
-          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold px-7 py-3 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99] text-sm group"
+          whileHover={btnHover}
+          whileTap={btnTap}
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold px-7 py-3 rounded-xl transition-colors duration-200 shadow-sm hover:shadow-md text-sm"
         >
           Start practicing
-          <svg
-            className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            viewBox="0 0 24 24"
-          >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
-        </button>
+        </motion.button>
       </div>
     </div>
   );
