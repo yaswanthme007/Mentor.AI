@@ -167,6 +167,11 @@ export default function MasteryView({
 }) {
   const { quizResults, feynmanResult } = useLearningStore();
 
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('[MasteryView guard] quizResults:', quizResults);
+    console.log('[MasteryView guard] feynmanResult:', feynmanResult);
+  }
+
   if (!quizResults || !feynmanResult) {
     return (
       <div className="view-enter flex flex-col items-center gap-5 text-center py-24">
@@ -211,11 +216,27 @@ function MasteryDashboard({
   const { title, concepts } = useLearningStore();
 
   // ── Derived values ────────────────────────────────────────────────────────
-  // Formula: quiz contributes 50% (out of 5 questions), Feynman contributes 50% (out of 10)
-  const masteryScore = Math.round(
-    (quizResults.score / 5) * 50 +
-      (feynmanResult.score / 10) * 50
-  );
+  // Formula: quiz contributes 50% (out of 5 Qs), Feynman 50% (out of 10).
+  const rawScore = (quizResults.score / 5) * 50 + (feynmanResult.score / 10) * 50;
+  const masteryScore = Number.isFinite(rawScore)
+    ? Math.max(0, Math.min(100, Math.round(rawScore)))
+    : 0;
+
+  // Safe display title — reject anything that looks like raw notes (>80 chars).
+  // title is set by MapView from the AI; if empty or suspiciously long, fall back.
+  const displayTitle =
+    title && title.length > 0 && title.length <= 80
+      ? title
+      : 'Your Study Session';
+
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('[MasteryView] quizResults:', quizResults);
+    console.log('[MasteryView] feynmanResult:', feynmanResult);
+    console.log('[MasteryView] masteryScore:', masteryScore, '(raw:', rawScore, ')');
+    console.log('[MasteryView] title from store:', JSON.stringify(title));
+    console.log('[MasteryView] displayTitle:', displayTitle);
+    console.log('[MasteryView] concepts count:', concepts.length);
+  }
 
   const feynmanConceptId = useMemo(
     () => concepts.find((c) => c.title === feynmanResult.conceptTitle)?.id,
@@ -339,7 +360,6 @@ function MasteryDashboard({
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const displayTitle = title || 'my topic';
     const text = `I scored ${masteryScore}% mastery on "${displayTitle}" using Mentor.AI!\n\nQuiz: ${quizResults.score}/${quizResults.total} ✓  |  Feynman Test: ${feynmanResult.score}/10 🧠\n\nTry it at mentor.ai`;
     try {
       await navigator.clipboard.writeText(text);
@@ -418,7 +438,7 @@ function MasteryDashboard({
               className="text-2xl sm:text-3xl font-semibold text-stone-900 leading-tight mb-5"
               style={{ fontFamily: 'var(--font-fraunces), serif' }}
             >
-              {title || 'Your Study Session'}
+              {displayTitle}
             </h1>
 
             {/* Score trio */}

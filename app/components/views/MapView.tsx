@@ -168,11 +168,13 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
         const concepts = Array.isArray(raw.concepts) ? raw.concepts : [];
         const rels = Array.isArray(raw.relationships) ? raw.relationships : [];
 
-        // Derive a clean display title: use AI-provided title, else first line of input capped at 60 chars
+        // Derive display title — NEVER use raw topic text as a fallback.
+        // Priority: AI-provided title → first concept title → generic fallback.
+        const aiTitle = typeof raw.title === 'string' ? raw.title.trim() : '';
         const derivedTitle =
-          (raw.title && raw.title.trim().length > 0)
-            ? raw.title.trim()
-            : topic.split('\n')[0].slice(0, 60) + (topic.split('\n')[0].length > 60 ? '…' : '');
+          aiTitle.length > 0 && aiTitle.length <= 80
+            ? aiTitle
+            : concepts[0]?.title ?? 'Your Study Session';
         setTitle(derivedTitle);
 
         setConceptList(concepts);
