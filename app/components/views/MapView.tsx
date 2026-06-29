@@ -95,6 +95,7 @@ function MapLoadingSkeleton() {
 
 // ── Main component ─────────────────────────────────────────────────────────────
 interface AIMapResponse {
+  title?: string;
   concepts: Concept[];
   relationships: { source: string; target: string; label: string }[];
 }
@@ -102,7 +103,7 @@ interface AIMapResponse {
 const LANGUAGES = ['English', 'Spanish', 'French', 'Hindi', 'Japanese', 'German', 'Mandarin'];
 
 export default function MapView({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
-  const { topic, setConcepts } = useLearningStore();
+  const { topic, setConcepts, setTitle } = useLearningStore();
 
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -159,13 +160,20 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
       setEdges([]);
       try {
         const raw = (await callAI(
-          `You are an expert educator. Break down the given topic into 6-10 key sub-concepts that a student must understand. Return JSON with this exact structure: { "concepts": [{ "id": "c1", "title": "...", "shortDescription": "one sentence" }], "relationships": [{ "source": "c1", "target": "c2", "label": "leads to" }] }`,
+          `You are an expert educator. Analyze the given topic or material and return JSON with this exact structure: { "title": "3-6 word subject name (e.g. 'How Photosynthesis Works')", "concepts": [{ "id": "c1", "title": "...", "shortDescription": "one sentence" }], "relationships": [{ "source": "c1", "target": "c2", "label": "leads to" }] }. Include 6-10 key concepts a student must understand.`,
           topic,
           true
         )) as unknown as AIMapResponse;
 
         const concepts = Array.isArray(raw.concepts) ? raw.concepts : [];
         const rels = Array.isArray(raw.relationships) ? raw.relationships : [];
+
+        // Derive a clean display title: use AI-provided title, else first line of input capped at 60 chars
+        const derivedTitle =
+          (raw.title && raw.title.trim().length > 0)
+            ? raw.title.trim()
+            : topic.split('\n')[0].slice(0, 60) + (topic.split('\n')[0].length > 60 ? '…' : '');
+        setTitle(derivedTitle);
 
         setConceptList(concepts);
         setConcepts(concepts);

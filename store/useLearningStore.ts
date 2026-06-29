@@ -22,11 +22,13 @@ export interface FeynmanResult {
 }
 
 export interface LearningState {
-  topic: string;
+  topic: string;   // raw user input (may be long transcript)
+  title: string;   // short display title derived by AI (3-6 words)
   concepts: Concept[];
   quizResults: QuizResults | null;
   feynmanResult: FeynmanResult | null;
   setTopic: (topic: string) => void;
+  setTitle: (title: string) => void;
   setConcepts: (concepts: Concept[]) => void;
   setQuizResults: (results: QuizResults) => void;
   setFeynmanResult: (result: FeynmanResult) => void;
@@ -35,12 +37,14 @@ export interface LearningState {
 
 export const useLearningStore = create<LearningState>((set) => ({
   topic: '',
+  title: '',
   concepts: [],
   quizResults: null,
   feynmanResult: null,
   setTopic: (topic) => set({ topic }),
+  setTitle: (title) => set({ title }),
   setConcepts: (concepts) => set({ concepts }),
   setQuizResults: (quizResults) => set({ quizResults }),
   setFeynmanResult: (feynmanResult) => set({ feynmanResult }),
-  reset: () => set({ topic: '', concepts: [], quizResults: null, feynmanResult: null }),
+  reset: () => set({ topic: '', title: '', concepts: [], quizResults: null, feynmanResult: null }),
 }));

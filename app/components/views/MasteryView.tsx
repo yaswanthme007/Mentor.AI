@@ -208,11 +208,12 @@ function MasteryDashboard({
   onBack: () => void;
   onReset: () => void;
 }) {
-  const { topic, concepts } = useLearningStore();
+  const { title, concepts } = useLearningStore();
 
   // ── Derived values ────────────────────────────────────────────────────────
+  // Formula: quiz contributes 50% (out of 5 questions), Feynman contributes 50% (out of 10)
   const masteryScore = Math.round(
-    (quizResults.score / Math.max(quizResults.total, 1)) * 50 +
+    (quizResults.score / 5) * 50 +
       (feynmanResult.score / 10) * 50
   );
 
@@ -338,7 +339,8 @@ function MasteryDashboard({
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const text = `I scored ${masteryScore}% mastery on "${topic}" using Mentor.AI!\n\nQuiz: ${quizResults.score}/${quizResults.total} ✓  |  Feynman Test: ${feynmanResult.score}/10 🧠\n\nTry it at mentor.ai`;
+    const displayTitle = title || 'my topic';
+    const text = `I scored ${masteryScore}% mastery on "${displayTitle}" using Mentor.AI!\n\nQuiz: ${quizResults.score}/${quizResults.total} ✓  |  Feynman Test: ${feynmanResult.score}/10 🧠\n\nTry it at mentor.ai`;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -416,7 +418,7 @@ function MasteryDashboard({
               className="text-2xl sm:text-3xl font-semibold text-stone-900 leading-tight mb-5"
               style={{ fontFamily: 'var(--font-fraunces), serif' }}
             >
-              {topic}
+              {title || 'Your Study Session'}
             </h1>
 
             {/* Score trio */}
