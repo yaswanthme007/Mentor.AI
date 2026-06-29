@@ -107,6 +107,7 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
   const [conceptList, setConceptList] = useState<Concept[]>([]);
   const [mapLoading, setMapLoading] = useState(true);
   const [mapError, setMapError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   // Side panel
   const [selected, setSelected] = useState<Concept | null>(null);
@@ -145,13 +146,15 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
     []
   );
 
-  // ── Generate concept map on mount ─────────────────────────────────────────
+  // ── Generate concept map on mount / retry ───────────────────────────────
   useEffect(() => {
     if (!topic) return;
 
     (async () => {
       setMapLoading(true);
       setMapError('');
+      setNodes([]);
+      setEdges([]);
       try {
         const raw = (await callAI(
           `You are an expert educator. Break down the given topic into 6-10 key sub-concepts that a student must understand. Return JSON with this exact structure: { "concepts": [{ "id": "c1", "title": "...", "shortDescription": "one sentence" }], "relationships": [{ "source": "c1", "target": "c2", "label": "leads to" }] }`,
@@ -178,19 +181,21 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
           target: r.target,
           label: r.label,
           type: 'smoothstep',
-          style: { stroke: '#D6D3D1', strokeWidth: 1.5 },
+          style: { stroke: '#B7B0A8', strokeWidth: 2 },
           labelStyle: {
             fontSize: 10,
-            fill: '#A8A29E',
+            fill: '#78716C',
             fontFamily: 'var(--font-jakarta), sans-serif',
+            fontWeight: 600,
           },
-          labelBgStyle: { fill: '#F7F7F5', fillOpacity: 0.95 },
-          labelBgPadding: [4, 6] as [number, number],
+          labelBgStyle: { fill: '#FFFFFF', fillOpacity: 0.92 },
+          labelBgPadding: [5, 7] as [number, number],
+          labelBgBorderRadius: 4,
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: '#D6D3D1',
-            width: 14,
-            height: 14,
+            color: '#B7B0A8',
+            width: 16,
+            height: 16,
           },
         }));
 
@@ -205,7 +210,7 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
       }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topic]);
+  }, [topic, retryCount]);
 
   // ── Node click ────────────────────────────────────────────────────────────
   const handleNodeClick = useCallback(
@@ -252,13 +257,27 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16a2 2 0 001.73 3z" />
           </svg>
         </div>
-        <p className="text-stone-700 font-medium text-sm">{mapError}</p>
-        <button
-          onClick={onBack}
-          className="text-sm text-primary underline underline-offset-2"
-        >
-          ← Go back
-        </button>
+        <div>
+          <p className="text-stone-700 font-semibold text-sm mb-1">Could not generate concept map</p>
+          <p className="text-stone-400 text-xs">Check your connection or try again.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setRetryCount((n) => n + 1)}
+            className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Try again
+          </button>
+          <button
+            onClick={onBack}
+            className="text-sm text-stone-400 hover:text-stone-600 transition-colors"
+          >
+            ← Go back
+          </button>
+        </div>
       </div>
     );
   }
@@ -295,8 +314,8 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
 
       {/* ── Canvas + side panel ── */}
       <div
-        className="relative rounded-2xl border border-stone-200 overflow-hidden bg-white shadow-sm"
-        style={{ height: 'calc(100vh - 310px)', minHeight: 480 }}
+        className="relative rounded-2xl border border-stone-200 overflow-hidden shadow-sm"
+        style={{ height: 'calc(100vh - 310px)', minHeight: 480, background: '#FAFAF8' }}
       >
         <ReactFlow
           nodes={nodes}
@@ -306,16 +325,16 @@ export default function MapView({ onNext, onBack }: { onNext: () => void; onBack
           onNodeClick={handleNodeClick}
           nodeTypes={nodeTypes}
           fitView
-          fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }}
-          minZoom={0.3}
+          fitViewOptions={{ padding: 0.28, maxZoom: 1.15 }}
+          minZoom={0.25}
           maxZoom={2}
           deleteKeyCode={null}
         >
           <Background
             variant={BackgroundVariant.Dots}
-            gap={18}
-            size={1.2}
-            color="#E7E5E4"
+            gap={22}
+            size={1.4}
+            color="#DEDAD6"
           />
           <Controls
             showInteractive={false}

@@ -107,21 +107,21 @@ export default function InputView({ onNext }: { onNext: () => void }) {
       <div className="view-enter flex flex-col items-center gap-7">
 
         {/* Header */}
-        <div className="text-center max-w-xl px-4"
-             style={{ animationDelay: '0ms' }}>
-          <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-primary mb-4">
+        <div className="text-center max-w-xl px-4">
+          <div className="inline-flex items-center gap-2 bg-primary/8 text-primary text-[11px] font-semibold px-3.5 py-2 rounded-full mb-5 tracking-wide uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
             The AI tutor that proves you actually learned it.
-          </p>
+          </div>
           <h1
-            className="text-4xl sm:text-5xl font-semibold text-stone-900 leading-[1.15] mb-3"
+            className="text-4xl sm:text-5xl font-semibold text-stone-900 leading-[1.12] mb-4"
             style={{ fontFamily: 'var(--font-fraunces), serif' }}
           >
             What do you want<br />
-            to master?
+            to <span className="text-primary">master</span>?
           </h1>
           <p className="text-stone-400 text-sm leading-relaxed">
-            Drop in a topic, your notes, or a full lecture transcript —<br className="hidden sm:block" />
-            we'll handle the rest.
+            Drop in a topic, lecture notes, or a PDF —<br className="hidden sm:block" />
+            we map, quiz, and <em>Feynman-test</em> you until you truly know it.
           </p>
         </div>
 
@@ -150,6 +150,22 @@ export default function InputView({ onNext }: { onNext: () => void }) {
 
           {/* Thin rule */}
           <div className="mx-6 h-px bg-stone-100" />
+
+          {/* Empty-state flow hint */}
+          {!text && (
+            <div className="mx-6 mb-3 flex items-center justify-center gap-2 text-[11px] text-stone-200 select-none">
+              {['Map', 'Quiz', 'Feynman', 'Mastery'].map((label, i) => (
+                <span key={label} className="flex items-center gap-2">
+                  <span className="font-semibold">{label}</span>
+                  {i < 3 && (
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* Bottom tray */}
           <div className="px-5 py-4 flex flex-col gap-3">

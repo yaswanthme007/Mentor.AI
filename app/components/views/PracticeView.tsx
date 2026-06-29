@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { callAI } from '@/lib/ai';
-import { useLearningStore } from '@/store/useLearningStore';
+import { useLearningStore, type Concept } from '@/store/useLearningStore';
 import SpeakerButton from '../SpeakerButton';
+import FeynmanTest, { pickFeynmanConcept } from './FeynmanTest';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface QuizQuestion {
@@ -21,7 +22,7 @@ interface AIQuizResponse {
 }
 
 type AnswerState = 'idle' | 'correct' | 'wrong';
-type ViewPhase = 'loading' | 'quiz' | 'summary';
+type ViewPhase = 'loading' | 'quiz' | 'summary' | 'feynman';
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'] as const;
 
@@ -166,6 +167,7 @@ export default function PracticeView({
   const [phase, setPhase] = useState<ViewPhase>('loading');
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   // Per-question state
   const [qIdx, setQIdx] = useState(0);
@@ -181,6 +183,9 @@ export default function PracticeView({
   const [score, setScore] = useState(0);
   const [struggled, setStruggled] = useState<string[]>([]);
 
+  // Feynman phase
+  const [feynmanConcept, setFeynmanConcept] = useState<Concept | null>(null);
+
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── Cleanup timer on unmount ────────────────────────────────────────────────
@@ -191,13 +196,19 @@ export default function PracticeView({
     };
   }, []);
 
-  // ── Generate questions on mount ─────────────────────────────────────────────
+  // ── Generate questions on mount / retry ────────────────────────────────────
   useEffect(() => {
     if (!concepts.length) return;
 
     (async () => {
       setPhase('loading');
       setLoadError('');
+      setQuestions([]);
+      setQIdx(0);
+      setScore(0);
+      setStruggled([]);
+      setSelectedIdx(null);
+      setAnswerState('idle');
       try {
         const raw = (await callAI(
           `You are a quiz master. Generate exactly 5 multiple-choice questions testing understanding of these concepts. Each question tests ONE specific concept. Return JSON: { "questions": [{ "id": "q1", "conceptId": "c1", "conceptTitle": "...", "question": "...", "options": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "Why this answer is correct in 1-2 sentences" }] }`,
@@ -216,7 +227,7 @@ export default function PracticeView({
       }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [retryCount]);
 
   // ── Advance to next question or summary ────────────────────────────────────
   const advance = useCallback(() => {
@@ -302,10 +313,29 @@ export default function PracticeView({
   if (loadError) {
     return (
       <div className="view-enter flex flex-col items-center gap-5 text-center py-24">
-        <p className="text-stone-700 text-sm font-medium">{loadError}</p>
-        <button onClick={onBack} className="text-sm text-primary underline underline-offset-2">
-          ← Go back to map
-        </button>
+        <div className="w-12 h-12 rounded-full bg-alert/10 flex items-center justify-center">
+          <svg className="w-5 h-5 text-alert" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16a2 2 0 001.73 3z" />
+          </svg>
+        </div>
+        <div>
+          <p className="text-stone-700 font-semibold text-sm mb-1">Could not generate quiz</p>
+          <p className="text-stone-400 text-xs">Check your connection or try again.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setRetryCount((n) => n + 1)}
+            className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Try again
+          </button>
+          <button onClick={onBack} className="text-sm text-stone-400 hover:text-stone-600 transition-colors">
+            ← Back to map
+          </button>
+        </div>
       </div>
     );
   }
@@ -394,9 +424,14 @@ export default function PracticeView({
         {/* CTA */}
         <div className="flex flex-col items-center gap-2">
           <button
-            onClick={onNext}
-            className="inline-flex items-center gap-2.5 bg-primary hover:bg-primary-dark text-white font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99] text-[15px] group"
+            onClick={() => {
+              const target = pickFeynmanConcept(concepts, struggled);
+              setFeynmanConcept(target);
+              setPhase('feynman');
+            }}
+            className="inline-flex items-center gap-2.5 bg-stone-900 hover:bg-stone-800 text-white font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99] text-[15px] group"
           >
+            <span>🧠</span>
             Take the Feynman Test
             <svg
               className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
@@ -410,6 +445,16 @@ export default function PracticeView({
           </p>
         </div>
       </div>
+    );
+  }
+
+  // ── Feynman Test ──────────────────────────────────────────────────────────
+  if (phase === 'feynman' && feynmanConcept) {
+    return (
+      <FeynmanTest
+        concept={feynmanConcept}
+        onComplete={onNext}
+      />
     );
   }
 
